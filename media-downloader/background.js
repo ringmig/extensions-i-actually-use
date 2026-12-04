@@ -462,7 +462,10 @@ function downloadWithYtdlp(url) {
     const lastErr = chrome.runtime.lastError;
     const item = history.find(h => h.id === jobId);
     if (item && item.status !== 'done' && item.status !== 'error') {
-      const err = lastErr?.message || 'yt-dlp host disconnected';
+      // connectNative does not throw when the host is missing; the error only arrives here.
+      const err = /native messaging host not found/i.test(lastErr?.message || '')
+        ? 'Downloader not installed, run setup.command'
+        : lastErr?.message || 'yt-dlp host disconnected';
       updateHistory(jobId, { status: 'error', error: err });
       logFailure({ url, filename: '', error: err, method: 'ytdlp' });
       toast(jobId, err, 'error');
