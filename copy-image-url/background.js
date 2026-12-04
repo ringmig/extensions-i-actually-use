@@ -193,7 +193,11 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
-// Re-sync on service worker startup (covers browser restarts)
-chrome.storage.sync.get({ blacklist: [] }, ({ blacklist }) => {
-  syncScripts(blacklist);
+// Re-sync whenever the worker runs. onStartup/onInstalled wake it at browser launch and
+// on reload; without them the scripts could stay missing until some other event woke it.
+const resync = () => chrome.storage.sync.get({ blacklist: [] }, ({ blacklist }) => {
+  syncScripts(blacklist).catch((err) => console.error("syncScripts failed:", err));
 });
+chrome.runtime.onStartup.addListener(resync);
+chrome.runtime.onInstalled.addListener(resync);
+resync();
