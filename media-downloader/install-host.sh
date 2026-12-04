@@ -28,17 +28,24 @@ cp "$SCRIPT_DIR/fetch-gallery-dl.sh" "$HOST_DIR/" 2>/dev/null || true
 chmod +x "$HOST_DIR/yt-dlp-host.py" "$HOST_DIR/yt-dlp-host.sh" 2>/dev/null
 HOST_SCRIPT="$HOST_DIR/yt-dlp-host.sh"
 
-# Determine target directory
+# Each Chromium browser reads host manifests from its own folder, so register
+# with every one that is installed. Google Chrome always gets one.
 if [ "$(uname)" = "Darwin" ]; then
-  TARGET_DIR="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
+  AS="$HOME/Library/Application Support"
+  CHROME="$AS/Google/Chrome"
+  BROWSERS=("$CHROME" "$AS/Google/Chrome Beta" "$AS/Google/Chrome Dev" "$AS/Google/Chrome Canary"
+    "$AS/Chromium" "$AS/BraveSoftware/Brave-Browser" "$AS/Microsoft Edge" "$AS/Arc/User Data" "$AS/Vivaldi")
 else
-  TARGET_DIR="$HOME/.config/google-chrome/NativeMessagingHosts"
+  CHROME="$HOME/.config/google-chrome"
+  BROWSERS=("$CHROME" "$HOME/.config/chromium" "$HOME/.config/BraveSoftware/Brave-Browser" "$HOME/.config/microsoft-edge")
 fi
 
-mkdir -p "$TARGET_DIR"
-
-# Write manifest
-cat > "$TARGET_DIR/$HOST_NAME.json" << EOF
+echo "Installed native messaging host:"
+for B in "${BROWSERS[@]}"; do
+  [ "$B" = "$CHROME" ] || [ -d "$B" ] || continue
+  TARGET_DIR="$B/NativeMessagingHosts"
+  mkdir -p "$TARGET_DIR"
+  cat > "$TARGET_DIR/$HOST_NAME.json" << EOF
 {
   "name": "$HOST_NAME",
   "description": "yt-dlp native messaging host for Media Downloader",
@@ -49,9 +56,8 @@ cat > "$TARGET_DIR/$HOST_NAME.json" << EOF
   ]
 }
 EOF
-
-echo "Installed native messaging host:"
-echo "  Manifest: $TARGET_DIR/$HOST_NAME.json"
+  echo "  Manifest: $TARGET_DIR/$HOST_NAME.json"
+done
 echo "  Script:   $HOST_SCRIPT"
 echo "  Extension: $EXT_ID"
 echo ""
