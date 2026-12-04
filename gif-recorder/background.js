@@ -26,8 +26,10 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   // No "busy" gate here: content.js guards against double injection itself,
   // and a stale gate (tab reloaded mid-selection) used to swallow every later click.
   try {
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['lib/gifenc.js'] });
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+    // injectImmediately: by default Chrome holds the injection until the page has finished
+    // loading, which on heavy or still-streaming pages delayed the overlay by many seconds
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['lib/gifenc.js'], injectImmediately: true });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'], injectImmediately: true });
   } catch (err) {
     // Pages Chrome forbids (chrome://, Web Store, other extensions' pages) end here
     console.error('Inject failed:', err);
