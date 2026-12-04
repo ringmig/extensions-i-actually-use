@@ -82,6 +82,12 @@ function setBadge(state, text) {
 /* ---------- Context Menu Setup ---------- */
 
 chrome.runtime.onInstalled.addListener(() => {
+  // An extension cannot run setup.command itself, so point the user to it when the host is missing.
+  chrome.runtime.sendNativeMessage(YTDLP_HOST, { ping: true }, () => {
+    if (/native messaging host not found/i.test(chrome.runtime.lastError?.message || '')) {
+      chrome.tabs.create({ url: 'setup.html' });
+    }
+  });
   chrome.contextMenus.create({
     id: 'download-media',
     title: 'Download Media',
