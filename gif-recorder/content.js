@@ -126,7 +126,8 @@
   // REC / Cancel panel
   const sizeLabel = mk('span', 'grc-sz');
   const btnRec = mk('button', 'grc-btn grc-btn-rec');
-  btnRec.innerHTML = '<span class="grc-dot"></span>REC';
+  // No innerHTML: Trusted Types pages (YouTube, Google) throw on it and the overlay never appears
+  btnRec.append(mk('span', 'grc-dot'), 'REC');
   const btnCancel = mk('button', 'grc-btn grc-btn-x', 'Cancel');
   const recPanel = mk('div', 'grc-panel');
   recPanel.append(sizeLabel, btnRec, btnCancel);
@@ -134,7 +135,7 @@
   // STOP bar
   const timer = mk('span', 'grc-timer', '00:00');
   const btnStop = mk('button', 'grc-btn grc-btn-stop');
-  btnStop.innerHTML = '<span class="grc-sq"></span>STOP';
+  btnStop.append(mk('span', 'grc-sq'), 'STOP');
   const stopBar = mk('div', 'grc-stop-bar');
   stopBar.append(btnStop, timer);
 
@@ -417,7 +418,8 @@
     savingText.textContent = 'Saving GIF...';
     savingBadge.classList.add('grc-on');
 
-    setTimeout(encodeGIF, 50);
+    // A throw in encoding must not leave the page flagged active, or later clicks do nothing
+    setTimeout(() => encodeGIF().catch(err => { console.error('GIF encoding failed:', err); cleanup(); }), 50);
   }
 
   // ── GIF Encoding ──

@@ -3,7 +3,6 @@
  * Uses tabCapture for continuous stream (no rate limit).
  */
 
-let activeTabId = null;
 let isRecording = false;
 
 // ── Context Menu ──
@@ -24,15 +23,17 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     return;
   }
 
-  if (activeTabId) return;
-  activeTabId = tab.id;
-
+  // No "busy" gate here: content.js guards against double injection itself,
+  // and a stale gate (tab reloaded mid-selection) used to swallow every later click.
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['lib/gifenc.js'] });
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
   } catch (err) {
+    // Pages Chrome forbids (chrome://, Web Store, other extensions' pages) end here
     console.error('Inject failed:', err);
-    activeTabId = null;
+    chrome.action.setBadgeText({ text: 'N/A', tabId: tab.id });
+    chrome.action.setBadgeBackgroundColor({ color: '#888', tabId: tab.id });
+    setTimeout(() => chrome.action.setBadgeText({ text: '', tabId: tab.id }), 3000);
   }
 });
 
@@ -74,10 +75,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       filename: msg.filename || 'recording.gif',
       saveAs: false
     });
-  }
-
-  if (msg.type === 'capture-cancelled' || msg.type === 'encoding-done') {
-    activeTabId = null;
   }
 });
 
